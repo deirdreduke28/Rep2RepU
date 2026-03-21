@@ -36,23 +36,24 @@ export interface RedlineResult {
 }
 
 export const DEAL_TYPES = [
-  "Brand Partnership",
-  "Sponsorship / Paid Post",
-  "Affiliate Agreement",
-  "Licensing / IP",
-  "Management Contract",
-  "Talent Agency",
-  "Merchandise Collab",
-  "Event Appearance",
-  "Other",
+  "Brand Partnership/Sponsorship",
+  "NDA",
+  "Content Licensing",
+  "Brand Ambassador/Talent",
+  "Influencer/Creator Marketing",
+  "Merchandise/Collab",
+  "Agency/Management",
+  "Platform/Software Terms",
+  "Employment/Contractor",
+  "General Commercial",
 ] as const;
 
-export const ROLES = [
-  "Creator / Influencer",
-  "Brand / Advertiser",
-  "Talent Manager",
-  "Legal Review",
+export const CREATOR_POSITIONS = [
+  "The creator/talent",
+  "The brand commissioning a creator",
+  "The agency or manager",
+  "The platform or rights holder",
 ] as const;
 
 export type DealType = (typeof DEAL_TYPES)[number];
-export type Role = (typeof ROLES)[number];
+export type CreatorPosition = (typeof CREATOR_POSITIONS)[number];
