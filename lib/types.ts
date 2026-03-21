@@ -24,10 +24,11 @@ export interface ReviewResult {
 // ── Redline API response shape ───────────────────────────────────
 
 export interface Redline {
-  id: string;
+  title: string;
+  clause_ref: string;
   original: string;
   rewritten: string;
-  explanation: string;
+  note: string;
 }
 
 export interface RedlineResult {

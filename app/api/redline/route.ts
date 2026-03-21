@@ -9,56 +9,47 @@ const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-const SYSTEM_PROMPT = `You are an expert entertainment and creator economy attorney. Your task is to rewrite problematic contract clauses in creator-friendly language that:
+const SYSTEM_PROMPT = `You are a creator economy lawyer. You have been given a contract and a list of issues identified in it. Your job is to rewrite each problematic clause in creator-friendly language that a brand would realistically accept.
 
-1. Protects the creator's interests and IP rights
-2. Is clear, plain-English, and fair to both parties
-3. Addresses the specific concern raised in each flagged issue
-4. Maintains legal enforceability while removing one-sided terms
-5. Preserves the original commercial intent while making it more equitable
+For each issue, find the relevant section in the original contract and rewrite it. Be specific and use proper legal language. The rewritten clause should protect the creator while remaining commercially reasonable — not so aggressive the brand will reject it outright.
 
-You always return valid JSON with no markdown formatting, no code blocks, and no extra text outside the JSON.`;
+Return ONLY valid JSON in this exact shape:
+{
+  "redlines": [
+    {
+      "title": "issue title from the analysis",
+      "clause_ref": "clause number",
+      "original": "the original clause text as it appears in the contract",
+      "rewritten": "your creator-friendly rewrite of the clause",
+      "note": "one sentence on why this rewrite works and what it protects"
+    }
+  ]
+}`;
 
 function buildRedlinePrompt(contractText: string, issues: ReviewIssue[]): string {
   const issuesList = issues
     .map(
       (issue, idx) =>
-        `Issue ${idx + 1}: ${issue.title}
+        `Issue ${idx + 1}
+Title: ${issue.title}
 Clause reference: ${issue.clause_ref || "unspecified"}
-What it says: "${issue.what_it_says}"
+What it says: ${issue.what_it_says}
 Why it matters: ${issue.why_it_matters}
-Suggested direction: ${issue.suggested_fix}`,
+Suggested fix direction: ${issue.suggested_fix}`,
     )
     .join("\n\n---\n\n");
 
-  return `Here is the original contract for context:
+  return `CONTRACT TEXT:
 ---
 ${contractText.slice(0, 30_000)}
 ---
 
-The following clauses have been flagged as problematic:
-
+ISSUES TO REDLINE:
+---
 ${issuesList}
+---
 
-For each issue, rewrite the clause in creator-friendly language. Return a JSON response with EXACTLY this structure:
-{
-  "redlines": [
-    {
-      "id": "<matching issue id>",
-      "original": "<the exact original clause text>",
-      "rewritten": "<your improved, creator-friendly rewrite>",
-      "explanation": "<1-2 sentence plain-English explanation of what changed and why it protects the creator>"
-    }
-  ]
-}
-
-Rules:
-- Match each redline to its issue using the id field
-- Keep rewrites concise — aim for roughly the same length as the original
-- Use plain English, avoid legalese where possible
-- The rewrite must still be commercially workable for both parties
-- Do not add new obligations that weren't in the original
-- Each explanation must directly state the benefit to the creator`;
+Produce one redline entry per issue. Return ONLY the JSON — no markdown, no code fences, no commentary outside the JSON object.`;
 }
 
 export async function POST(request: NextRequest) {
@@ -69,7 +60,11 @@ export async function POST(request: NextRequest) {
       issues?: ReviewIssue[];
     };
 
-    if (!contractText || typeof contractText !== "string" || !contractText.trim()) {
+    if (
+      !contractText ||
+      typeof contractText !== "string" ||
+      !contractText.trim()
+    ) {
       return NextResponse.json(
         { error: "contractText is required." },
         { status: 400 },
@@ -91,8 +86,8 @@ export async function POST(request: NextRequest) {
     }
 
     const stream = await client.messages.stream({
-      model: "claude-opus-4-6",
-      max_tokens: 4096,
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 4000,
       system: SYSTEM_PROMPT,
       messages: [
         {
@@ -137,7 +132,10 @@ export async function POST(request: NextRequest) {
     console.error("[/api/redline]", err);
     if (err instanceof Anthropic.AuthenticationError) {
       return NextResponse.json(
-        { error: "Invalid API key. Check your ANTHROPIC_API_KEY configuration." },
+        {
+          error:
+            "Invalid API key. Check your ANTHROPIC_API_KEY configuration.",
+        },
         { status: 500 },
       );
     }
