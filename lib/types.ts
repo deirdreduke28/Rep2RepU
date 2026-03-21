@@ -1,21 +1,27 @@
-export type Severity = "low" | "medium" | "high";
-export type RiskLevel = "Low" | "Medium" | "High" | "Critical";
+// ── Review API response shape ────────────────────────────────────
 
-export interface ContractIssue {
-  id: string;
-  clause: string;
-  issue: string;
-  severity: Severity;
-  location: string;
+export interface ReviewIssue {
+  title: string;
+  clause_ref: string;
+  what_it_says: string;
+  why_it_matters: string;
+  suggested_fix: string;
+}
+
+export interface AcceptableItem {
+  title: string;
+  note: string;
 }
 
 export interface ReviewResult {
-  summary: string;
-  riskScore: number;
-  riskLevel: RiskLevel;
-  issues: ContractIssue[];
-  recommendations: string[];
+  contract_name: string;
+  overall_verdict: string;
+  must_fix: ReviewIssue[];
+  should_fix: ReviewIssue[];
+  acceptable: AcceptableItem[];
 }
+
+// ── Redline API response shape ───────────────────────────────────
 
 export interface Redline {
   id: string;

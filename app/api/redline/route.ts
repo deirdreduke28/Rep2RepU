@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import type { ContractIssue } from "@/lib/types";
+import type { ReviewIssue } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -19,14 +19,15 @@ const SYSTEM_PROMPT = `You are an expert entertainment and creator economy attor
 
 You always return valid JSON with no markdown formatting, no code blocks, and no extra text outside the JSON.`;
 
-function buildRedlinePrompt(contractText: string, issues: ContractIssue[]): string {
+function buildRedlinePrompt(contractText: string, issues: ReviewIssue[]): string {
   const issuesList = issues
     .map(
-      (issue) =>
-        `Issue ID: ${issue.id}
-Severity: ${issue.severity}
-Original clause: "${issue.clause}"
-Problem: ${issue.issue}`,
+      (issue, idx) =>
+        `Issue ${idx + 1}: ${issue.title}
+Clause reference: ${issue.clause_ref || "unspecified"}
+What it says: "${issue.what_it_says}"
+Why it matters: ${issue.why_it_matters}
+Suggested direction: ${issue.suggested_fix}`,
     )
     .join("\n\n---\n\n");
 
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { contractText, issues } = body as {
       contractText?: string;
-      issues?: ContractIssue[];
+      issues?: ReviewIssue[];
     };
 
     if (!contractText || typeof contractText !== "string" || !contractText.trim()) {
